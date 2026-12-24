@@ -32,11 +32,12 @@ export async function openStore(cacheDir) {
   return {
     database: () => db,
     async cards(language) {
-      if (!language) return db.cards;
+      if (!language || language === 'en') return db.cards;
       if (!translations.has(language)) {
         const { translate, syncedAt } = db;
         const current = translations;
-        const loading = loadTranslation(cacheDir, language, syncedAt).then(translate);
+        const loading = loadTranslation(cacheDir, language, syncedAt)
+          .then((translations) => translate(translations, language));
         current.set(language, loading);
         loading.catch(() => current.delete(language));
       }

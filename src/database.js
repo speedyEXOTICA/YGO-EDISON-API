@@ -1,7 +1,9 @@
-// Verbindet die YGOPRODeck-Daten mit den Edison-Angaben aus data/edison.json.
+// Verbindet die YGOPRODeck-Daten mit den eigenen Angaben aus data/: Edison und deutsche Begriffe.
 import { readFileSync } from 'node:fs';
 
-export const edison = JSON.parse(readFileSync(new URL('../data/edison.json', import.meta.url), 'utf8'));
+const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), 'utf8'));
+export const edison = read('edison.json');
+export const german = read('german.json');
 
 const edisonStatus = new Map(
   Object.entries(edison.banlist).flatMap(([status, cards]) => cards.map(({ id }) => [id, status])),
@@ -9,7 +11,7 @@ const edisonStatus = new Map(
 
 /** Setzt die reguläre ID und ergänzt ban_edison und das Format-Etikett. */
 function decorate(card, ids, edisonPool) {
-  const id = ids[card.name_en ?? card.name] ?? card.id;
+  const id = ids[card.name] ?? card.id;
   const images = [...card.card_images].sort((a, b) => (b.id === id) - (a.id === id));
   const result = { ...card, id, card_images: images };
 
@@ -21,6 +23,45 @@ function decorate(card, ids, edisonPool) {
   if (edisonPool.has(id)) formats.push('Edison');
   result.misc_info = [{ ...misc, formats }];
   return result;
+}
+
+/** Deutsche Begriffe zu den englischen Feldern, die aus Gründen der Kompatibilität bleiben. */
+function germanLabels({ type, typeline, race, attribute, banlist_info: banlist }) {
+  const { terms } = german;
+  const labels = { type: terms.type[type] ?? type };
+  if (typeline) labels.typeline = typeline.map((term) => terms.ability[term] ?? terms.race[term] ?? term);
+  if (race) labels.race = terms.race[race] ?? race;
+  if (terms.attribute[attribute]) labels.attribute = terms.attribute[attribute];
+  if (banlist) {
+    labels.banlist_info = Object.fromEntries(
+      Object.entries(banlist).map(([list, status]) => [list, terms.banlist[status] ?? status]),
+    );
+  }
+  return labels;
+}
+
+/**
+ * Legt übersetzte Texte über den vollständigen englischen Bestand. Was noch englisch ist,
+ * steht in `untranslated`, damit keine Karte fehlt.
+ */
+function translateCards(cards, translations, language) {
+  const byImage = new Map(translations.flatMap((card) => card.card_images.map(({ id }) => [id, card])));
+  const own = new Map(language === 'de' ? german.cards.map((card) => [card.id, card]) : []);
+  const translated = cards.map((card) => {
+    const source = byImage.get(card.id) ?? card.card_images.map(({ id }) => byImage.get(id)).find(Boolean) ?? own.get(card.id);
+    const result = { ...card, name_en: card.name };
+    if (source) {
+      for (const field of ['name', 'desc', 'pend_desc', 'monster_desc']) {
+        if (source[field]) result[field] = source[field];
+      }
+    }
+    if (language === 'de') result.labels = germanLabels(card);
+    if (!source) result.untranslated = ['name', 'desc'];
+    else if (card.pend_desc && result.pend_desc === card.pend_desc) result.untranslated = ['pend_desc'];
+    return result;
+  });
+  const { compare } = new Intl.Collator(language);
+  return translated.sort((a, b) => compare(a.name, b.name));
 }
 
 export function buildDatabase({ ids, version, syncedAt, sets, archetypes, cards, ...snapshot }) {
@@ -37,6 +78,10 @@ export function buildDatabase({ ids, version, syncedAt, sets, archetypes, cards,
       new Map(entries.map(([name, value]) => [ids[name], value])),
     ]),
   );
-  const translate = (list) => list.map((card) => decorate(card, ids, edisonPool));
-  return { version, syncedAt, sets, archetypes, formats, points, translate, cards: translate(cards) };
+  const decorated = cards.map((card) => decorate(card, ids, edisonPool));
+  return {
+    version, syncedAt, sets, archetypes, formats, points,
+    cards: decorated,
+    translate: (translations, language) => translateCards(decorated, translations, language),
+  };
 }

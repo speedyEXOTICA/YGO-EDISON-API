@@ -1,0 +1,127 @@
+{
+  "terms": {
+    "type": {
+      "Effect Monster": "Effektmonster",
+      "Flip Effect Monster": "Flipp-Effektmonster",
+      "Flip Tuner Effect Monster": "Flipp-Empfänger-Effektmonster",
+      "Fusion Monster": "Fusionsmonster",
+      "Gemini Monster": "Zwillingsmonster",
+      "Link Monster": "Linkmonster",
+      "Normal Monster": "Normales Monster",
+      "Normal Tuner Monster": "Normales Empfänger-Monster",
+      "Pendulum Effect Fusion Monster": "Pendel-Fusions-Effektmonster",
+      "Pendulum Effect Monster": "Pendel-Effektmonster",
+      "Pendulum Effect Ritual Monster": "Pendel-Ritual-Effektmonster",
+      "Pendulum Flip Effect Monster": "Pendel-Flipp-Effektmonster",
+      "Pendulum Normal Monster": "Normales Pendelmonster",
+      "Pendulum Tuner Effect Monster": "Pendel-Empfänger-Effektmonster",
+      "Ritual Effect Monster": "Ritual-Effektmonster",
+      "Ritual Monster": "Ritualmonster",
+      "Skill Card": "Fertigkeitskarte",
+      "Spell Card": "Zauberkarte",
+      "Spirit Monster": "Spirit-Monster",
+      "Synchro Monster": "Synchromonster",
+      "Synchro Pendulum Effect Monster": "Synchro-Pendel-Effektmonster",
+      "Synchro Tuner Monster": "Synchro-Empfänger-Monster",
+      "Token": "Spielmarke",
+      "Toon Monster": "Toon-Monster",
+      "Trap Card": "Fallenkarte",
+      "Tuner Monster": "Empfänger-Monster",
+      "Union Effect Monster": "Union-Effektmonster",
+      "XYZ Monster": "Xyz-Monster",
+      "XYZ Pendulum Effect Monster": "Xyz-Pendel-Effektmonster"
+    },
+    "race": {
+      "Aqua": "Aqua",
+      "Beast": "Ungeheuer",
+      "Beast-Warrior": "Ungeheuer-Krieger",
+      "Creator God": "Schöpfergott",
+      "Cyberse": "Cyberse",
+      "Dinosaur": "Dinosaurier",
+      "Divine-Beast": "Göttliches Ungeheuer",
+      "Dragon": "Drache",
+      "Fairy": "Fee",
+      "Fiend": "Unterweltler",
+      "Fish": "Fisch",
+      "Illusion": "Illusion",
+      "Insect": "Insekt",
+      "Machine": "Maschine",
+      "Plant": "Pflanze",
+      "Psychic": "Psi",
+      "Pyro": "Pyro",
+      "Reptile": "Reptil",
+      "Rock": "Fels",
+      "Sea Serpent": "Seeschlange",
+      "Spellcaster": "Hexer",
+      "Thunder": "Donner",
+      "Warrior": "Krieger",
+      "Winged Beast": "Geflügeltes Ungeheuer",
+      "Wyrm": "Wyrm",
+      "Zombie": "Zombie",
+      "Normal": "Normal",
+      "Continuous": "Permanent",
+      "Quick-Play": "Schnell",
+      "Equip": "Ausrüstung",
+      "Field": "Spielfeld",
+      "Ritual": "Ritual",
+      "Counter": "Konter"
+    },
+    "attribute": {
+      "DARK": "FINSTERNIS",
+      "LIGHT": "LICHT",
+      "EARTH": "ERDE",
+      "WATER": "WASSER",
+      "FIRE": "FEUER",
+      "WIND": "WIND",
+      "DIVINE": "GÖTTLICH"
+    },
+    "ability": {
+      "Effect": "Effekt",
+      "Flip": "Flipp",
+      "Fusion": "Fusion",
+      "Gemini": "Zwilling",
+      "Link": "Link",
+      "Normal": "Normal",
+      "Pendulum": "Pendel",
+      "Ritual": "Ritual",
+      "Spirit": "Spirit",
+      "Synchro": "Synchro",
+      "Toon": "Toon",
+      "Tuner": "Empfänger",
+      "Union": "Union",
+      "Xyz": "Xyz"
+    },
+    "banlist": {
+      "Forbidden": "Verboten",
+      "Limited": "Limitiert",
+      "Semi-Limited": "Semi-limitiert"
+    }
+  },
+  "cards": [
+    {
+      "id": 15175429,
+      "name": "Zauberreaktor ・RE",
+      "desc": "Einmal pro Spielzug, wenn dein Gegner eine Zauberkarte aktiviert, kannst du die Zauberkarte zerstören und deinem Gegner 800 Schaden zufügen."
+    },
+    {
+      "id": 52286175,
+      "name": "Fallenreaktor ・Y FI",
+      "desc": "Einmal pro Spielzug, wenn dein Gegner eine Fallenkarte aktiviert, kannst du die Fallenkarte zerstören und deinem Gegner 800 Schaden zufügen."
+    },
+    {
+      "id": 89493368,
+      "name": "Beschwörungsreaktor ・SK",
+      "desc": "Wenn zum ersten Mal in jedem Spielzug ein oder mehrere Monster auf die Spielfeldseite deines Gegners beschworen werden, füge deinem Gegner 800 Schaden zu. Während der Battle Phase des Spielzugs, in dem dieser Effekt aktiviert wird, kannst du den Angriff von 1 Monster annullieren, das dein Gegner kontrolliert. Du kannst 1 offenen „Fallenreaktor ・Y FI“, 1 offenen „Zauberreaktor ・RE“ und diese offene Karte, die du kontrollierst, auf den Friedhof legen, um 1 „Fliegende Festung SKY FIRE“ von deiner Hand, deinem Deck oder deinem Friedhof als Spezialbeschwörung zu beschwören."
+    },
+    {
+      "id": 27416701,
+      "name": "Shiba-Krieger Taro",
+      "desc": "Diese Karte kann nicht durch Kampf zerstört werden. Wenn eine Karte auf dem Spielfeld durch Kampf oder durch einen Karteneffekt zerstört wird, bringe diese offene Karte auf die Hand ihres Besitzers zurück."
+    },
+    {
+      "id": 82340057,
+      "name": "Zeremonie-Spielmarke",
+      "desc": "Beschworen durch den Effekt von „Opfer für die Unsterblichen“. Diese Spielmarke kann nicht als Tribut angeboten werden, außer für die Tributbeschwörung eines „Erdgebundener Unsterblicher“-Monsters, und kann nicht als Synchromaterial verwendet werden."
+    }
+  ]
+}

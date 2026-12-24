@@ -1,9 +1,12 @@
 // Filter, Sortierung und Fehlermeldungen von cardinfo.php (YGOPRODeck API v7).
+import { german } from './database.js';
 import { LANGUAGES } from './upstream.js';
 
+/** Fehler mit englischer und deutscher Meldung; die Sprache wählt app.js anhand von `language`. */
 export class ApiError extends Error {
-  constructor(message, status = 400) {
-    super(message);
+  constructor(english, german, status = 400) {
+    super(english);
+    this.german = german;
     this.status = status;
   }
 }
@@ -24,37 +27,52 @@ const COMPARE = {
   '': (a, b) => a === b,
 };
 
-export const NOT_FOUND = 'No card matching your query was found in the database.';
+export const notFound = () => new ApiError(
+  'No card matching your query was found in the database.',
+  'Zu dieser Abfrage wurde keine Karte gefunden.',
+);
 
 const fold = (text) => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const quoted = (values) => values.map((value) => `'${value}'`).join(', ');
 const misc = (card) => card.misc_info[0];
 
+const invalid = (key, value, accepted) => new ApiError(
+  `${key} value of ${value} is invalid. Accepted values (not case sensitive): ${quoted(accepted)}.`,
+  `Der Wert ${value} ist für ${key} ungültig. Erlaubt sind (Groß- und Kleinschreibung egal): ${quoted(accepted)}.`,
+);
+
 function choice(params, key, accepted) {
   const value = params.get(key);
   if (value === null) return null;
-  if (!accepted.includes(fold(value))) {
-    throw new ApiError(`${key} value of ${value} is invalid. Accepted values (not case sensitive): ${quoted(accepted)}.`);
-  }
+  if (!accepted.includes(fold(value))) throw invalid(key, value, accepted);
   return fold(value);
 }
 
+/** Mehrere Werte, durch Komma getrennt. Mit language=de gelten auch die deutschen Begriffe. */
 function choices(params, key, accepted) {
   if (!params.has(key)) return null;
-  const allowed = new Map(accepted.map((value) => [fold(value), value]));
-  const values = params.get(key).split(',').map(fold);
-  for (const value of values) {
-    if (!allowed.has(value)) {
-      throw new ApiError(`${key} value of ${value} is invalid. Accepted values (not case sensitive): ${quoted(accepted)}.`);
+  const allowed = new Map(accepted.map((value) => [fold(value), fold(value)]));
+  if (params.get('language')?.toLowerCase() === 'de') {
+    for (const value of accepted) {
+      const term = german.terms[key][value] ?? german.terms[key][value.toUpperCase()];
+      if (term && !allowed.has(fold(term))) allowed.set(fold(term), fold(value));
     }
   }
-  return new Set(values);
+  return new Set(params.get(key).split(',').map((value) => {
+    if (!allowed.has(fold(value))) throw invalid(key, value, [...allowed.keys()]);
+    return allowed.get(fold(value));
+  }));
 }
 
 function numeric(params, key) {
   if (!params.has(key)) return null;
   const match = /^(lte|gte|lt|gt)?(-?\d+)$/.exec(params.get(key).trim().toLowerCase());
-  if (!match) throw new ApiError(`${key} must be a number, optionally prefixed with lt, lte, gt or gte.`);
+  if (!match) {
+    throw new ApiError(
+      `${key} must be a number, optionally prefixed with lt, lte, gt or gte.`,
+      `${key} muss eine Zahl sein, auf Wunsch mit lt, lte, gt oder gte davor.`,
+    );
+  }
   const compare = COMPARE[match[1] ?? ''];
   const expected = Number(match[2]);
   return (value) => value !== undefined && value !== null && compare(value, expected);
@@ -63,7 +81,10 @@ function numeric(params, key) {
 function date(params, key) {
   const value = params.get(key);
   if (value !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) {
-    throw new ApiError(`${key} must be a date in the form YYYY-mm-dd.`);
+    throw new ApiError(
+      `${key} must be a date in the form YYYY-mm-dd.`,
+      `${key} muss ein Datum in der Form JJJJ-MM-TT sein.`,
+    );
   }
   return value;
 }
@@ -71,18 +92,25 @@ function date(params, key) {
 function wholeNumber(params, key, minimum) {
   const value = params.get(key);
   if (!/^\d+$/.test(value) || Number(value) < minimum) {
-    throw new ApiError(`${key} must be a whole number of at least ${minimum}.`);
+    throw new ApiError(
+      `${key} must be a whole number of at least ${minimum}.`,
+      `${key} muss eine ganze Zahl ab ${minimum} sein.`,
+    );
   }
   return Number(value);
 }
 
-export function validateParameters(params) {
+/** Prüft Parameternamen und Sprache. Standard sind die Parameter von cardinfo.php. */
+export function validateParameters(params, accepted = PARAMETERS) {
   for (const key of params.keys()) {
-    if (!PARAMETERS.includes(key) && !IGNORED.has(key)) {
-      throw new ApiError(`Parameter '${key}' not recognized. This API accepts the following parameters: ${quoted(PARAMETERS)}.`);
+    if (!accepted.includes(key) && !IGNORED.has(key)) {
+      throw new ApiError(
+        `Parameter '${key}' not recognized. This endpoint accepts the following parameters: ${quoted(accepted) || 'none'}.`,
+        `Der Parameter '${key}' ist unbekannt. Dieser Endpunkt kennt folgende Parameter: ${quoted(accepted) || 'keine'}.`,
+      );
     }
   }
-  choice(params, 'language', Object.keys(LANGUAGES));
+  choice(params, 'language', ['en', ...Object.keys(LANGUAGES)]);
 }
 
 function buildFilters(db, cards, params) {
@@ -154,7 +182,10 @@ const SORTS = {
 export function queryCards(db, cards, params, url) {
   validateParameters(params);
   if (params.has('num') !== params.has('offset')) {
-    throw new ApiError("You cannot use only one of 'offset' or 'num'. You must use both or none.");
+    throw new ApiError(
+      "You cannot use only one of 'offset' or 'num'. You must use both or none.",
+      "'offset' und 'num' gehen nur zusammen.",
+    );
   }
   const num = params.has('num') ? wholeNumber(params, 'num', 1) : null;
   const offset = num === null ? 0 : wholeNumber(params, 'offset', 0);
@@ -164,7 +195,7 @@ export function queryCards(db, cards, params, url) {
 
   const filters = buildFilters(db, cards, params);
   let found = cards.filter((card) => filters.every((filter) => filter(card)));
-  if (found.length === 0) throw new ApiError(NOT_FOUND);
+  if (found.length === 0) throw notFound();
 
   // Die Quelldaten sind bereits nach Name sortiert; sort() ist stabil.
   if (sort && sort !== 'name') found.sort(SORTS[sort]);
@@ -172,7 +203,7 @@ export function queryCards(db, cards, params, url) {
 
   const total = found.length;
   if (num !== null) found = found.slice(offset, offset + num);
-  if (found.length === 0) throw new ApiError(NOT_FOUND);
+  if (found.length === 0) throw notFound();
 
   const format = choice(params, 'format', [...db.formats.keys()]);
   const points = db.points.get(format);

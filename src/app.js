@@ -2,61 +2,76 @@
 import { createServer } from 'node:http';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { ApiError, NOT_FOUND, queryCards, validateParameters } from './query.js';
+import { ApiError, notFound, queryCards, validateParameters } from './query.js';
 
 const compress = promisify(gzip);
 const CACHED = 'public, max-age=1800';
 
-function rejectParameters(params) {
-  if (params.size > 0) throw new ApiError('This endpoint does not accept any parameters.');
-}
+const languageOf = (params) => params.get('language')?.toLowerCase();
 
-function cardSetInfo(db, params) {
+function cardSetInfo(cards, params) {
   const code = params.get('setcode')?.toLowerCase();
-  if (!code) throw new ApiError("No valid parameter set. This API accepts the following parameters: 'setcode'.");
-  for (const card of db.cards) {
+  if (!code) {
+    throw new ApiError("The parameter 'setcode' is missing.", "Der Parameter 'setcode' fehlt.");
+  }
+  for (const card of cards) {
     const set = card.card_sets?.find((entry) => entry.set_code.toLowerCase() === code);
     if (set) {
       const { set_name, set_code, set_rarity, set_price } = set;
       return { id: card.id, name: card.name, set_name, set_code, set_rarity, set_price };
     }
   }
-  throw new ApiError(NOT_FOUND);
+  throw notFound();
 }
 
 /** `store.database()` liefert den aktuellen Stand, `store.cards(sprache)` die Karten dazu. */
 export function createApp(store, { publicUrl } = {}) {
+  const cardsFor = (params, accepted) => {
+    validateParameters(params, accepted);
+    return store.cards(languageOf(params));
+  };
+  const fixed = (key) => (params) => {
+    validateParameters(params, []);
+    return [store.database()[key], CACHED];
+  };
   const endpoints = {
     'cardinfo.php': async (params, url) => {
-      validateParameters(params);
-      const cards = await store.cards(params.get('language')?.toLowerCase());
+      const cards = await cardsFor(params);
       return [queryCards(store.database(), cards, params, url), CACHED];
     },
-    'randomcard.php': (params) => {
-      rejectParameters(params);
-      const { cards } = store.database();
+    'randomcard.php': async (params) => {
+      const cards = await cardsFor(params, ['language']);
       const { misc_info, ...card } = cards[Math.floor(Math.random() * cards.length)];
       return [{ data: [card] }, 'no-store'];
     },
-    'cardsets.php': (params) => (rejectParameters(params), [store.database().sets, CACHED]),
-    'cardsetsinfo.php': (params) => [cardSetInfo(store.database(), params), CACHED],
-    'archetypes.php': (params) => (rejectParameters(params), [store.database().archetypes, CACHED]),
-    'checkDBVer.php': (params) => (rejectParameters(params), [[store.database().version], 'no-store']),
+    'cardsets.php': fixed('sets'),
+    'cardsetsinfo.php': async (params) => [cardSetInfo(await cardsFor(params, ['setcode', 'language']), params), CACHED],
+    'archetypes.php': fixed('archetypes'),
+    'checkDBVer.php': (params) => {
+      validateParameters(params, []);
+      return [[store.database().version], 'no-store'];
+    },
   };
 
-  async function answer(request) {
-    if (request.method !== 'GET' && request.method !== 'HEAD') throw new ApiError('Only GET is supported.', 405);
-    let url;
+  function parseUrl(request) {
     try {
-      url = new URL(request.url, publicUrl ?? `http://${request.headers.host ?? 'localhost'}`);
+      return new URL(request.url, publicUrl ?? `http://${request.headers.host ?? 'localhost'}`);
     } catch {
-      throw new ApiError('Invalid URL.');
+      throw new ApiError('Invalid URL.', 'Ungültige Adresse.');
+    }
+  }
+
+  async function answer(request, url) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      throw new ApiError('Only GET is supported.', 'Nur GET wird unterstützt.', 405);
     }
     if (url.pathname === '/') {
       return [{ endpoints: Object.keys(endpoints).map((name) => `/api/v7/${name}`) }, CACHED];
     }
     const name = /^\/api\/v7\/([^/]+)$/.exec(url.pathname)?.[1];
-    if (!name || !Object.hasOwn(endpoints, name)) throw new ApiError('Unknown endpoint.', 404);
+    if (!name || !Object.hasOwn(endpoints, name)) {
+      throw new ApiError('Unknown endpoint.', 'Unbekannter Endpunkt.', 404);
+    }
     return endpoints[name](url.searchParams, url);
   }
 
@@ -64,12 +79,18 @@ export function createApp(store, { publicUrl } = {}) {
     let status = 200;
     let body;
     let cacheControl = 'no-store';
+    let url;
     try {
-      [body, cacheControl] = await answer(request);
-    } catch (error) {
-      status = error instanceof ApiError ? error.status : 500;
-      if (status === 500) console.error(error);
-      body = { error: status === 500 ? 'Internal server error.' : error.message };
+      url = parseUrl(request);
+      [body, cacheControl] = await answer(request, url);
+    } catch (cause) {
+      let error = cause;
+      if (!(error instanceof ApiError)) {
+        console.error(error);
+        error = new ApiError('Internal server error.', 'Interner Serverfehler.', 500);
+      }
+      status = error.status;
+      body = { error: url && languageOf(url.searchParams) === 'de' ? error.german : error.message };
     }
     let payload = Buffer.from(JSON.stringify(body));
     const headers = {

@@ -31,8 +31,8 @@ const db = buildDatabase({
   formats: { tcg: names, edison: names.slice(0, 4), genesys: names },
   points: { genesys: [['Goyo Guardian', 7]] },
 });
-const german = db.translate([{ ...cards[2], name: 'Goyo-Wächter', name_en: 'Goyo Guardian' }]);
-const server = createApp({ database: () => db, cards: async (language) => (language ? german : db.cards) });
+const inGerman = db.translate([{ ...cards[2], name: 'Goyowächter', desc: 'Deutscher Text' }], 'de');
+const server = createApp({ database: () => db, cards: async (language) => (language === 'de' ? inGerman : db.cards) });
 let base;
 
 before(async () => {
@@ -59,10 +59,25 @@ test('banlist=edison funktioniert wie banlist=goat', async () => {
   assert.deepEqual(body.data[0].banlist_info, { ban_ocg: 'Limited', ban_edison: 'Limited' });
 });
 
-test('Edison gilt auch für übersetzte Karten', async () => {
+test('language=de liefert alle Karten mit deutschen Texten und Begriffen', async () => {
   const { body } = await get('?language=de&format=edison');
-  assert.equal(body.data[0].name, 'Goyo-Wächter');
-  assert.equal(body.data[0].banlist_info.ban_edison, 'Limited');
+  assert.deepEqual(body.data.map(({ name }) => name), ['Alpha', 'Béta', 'Goyowächter', 'XX-Saber Gottoms']);
+  const [alpha, , goyoGuardian] = body.data;
+  assert.equal(goyoGuardian.name_en, 'Goyo Guardian');
+  assert.equal(goyoGuardian.race, 'Warrior');
+  assert.deepEqual(goyoGuardian.labels, {
+    type: 'Effektmonster', race: 'Krieger', banlist_info: { ban_ocg: 'Limitiert', ban_edison: 'Limitiert' },
+  });
+  assert.equal('untranslated' in goyoGuardian, false);
+  assert.deepEqual(alpha.untranslated, ['name', 'desc']);
+});
+
+test('language=de versteht deutsche Suchbegriffe und meldet Fehler auf Deutsch', async () => {
+  assert.deepEqual(await found('?language=de&type=Zauberkarte&race=Schnell'), ['Zeta Spell']);
+  assert.deepEqual(await found('?language=de&type=Spell Card&race=Quick-Play'), ['Zeta Spell']);
+  assert.equal((await get('?race=Krieger')).status, 400);
+  assert.match((await get('?language=de&name=none')).body.error, /keine Karte gefunden/);
+  assert.match((await get('?language=en&name=none')).body.error, /No card matching/);
 });
 
 test('Karten mit mehreren Artworks haben überall die reguläre ID', async () => {
@@ -108,6 +123,8 @@ test('ungültige Anfragen ergeben Status 400 mit Meldung', async () => {
 test('die übrigen Endpunkte antworten', async () => {
   assert.equal((await get('', 'randomcard.php')).body.data.length, 1);
   assert.equal((await get('?setcode=set-001', 'cardsetsinfo.php')).body.name, 'Zeta Spell');
+  assert.equal((await get('?language=de', 'randomcard.php')).body.data[0].labels.type.length > 0, true);
+  assert.equal((await get('?setcode=set-001', 'cardsets.php')).status, 400);
   assert.deepEqual((await get('', 'checkDBVer.php')).body, [{ database_version: '1' }]);
 });
 

@@ -8,7 +8,7 @@ const queries = [
   'banlist=tcg', 'banlist=ocg', 'banlist=goat', 'format=goat', 'format=ocg goat', 'format=speed duel',
   'format=tcg&type=Fusion Monster', 'format=ocg&race=fish', 'staple=yes', 'has_effect=false',
   'startdate=2010-01-01&enddate=2010-02-01', 'startdate=2010-01-01&enddate=2010-02-01&dateregion=ocg',
-  'fname=Magier&language=de', 'format=edison',
+  'fname=Magier&language=de', 'format=edison', 'format=edison&language=de',
 ];
 
 async function names(base, query) {
