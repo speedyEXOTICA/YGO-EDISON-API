@@ -137,6 +137,7 @@ Die API läuft auf dem VPS unter `/var/www/api` als Docker-Container (`docker-co
 docker compose up -d                 # starten
 docker compose restart               # nach Änderungen am Code
 docker compose logs -f               # Protokoll
+docker kill -s HUP edison-api        # Kartendaten sofort erneuern, ohne Unterbrechung
 ```
 
 Der Container veröffentlicht keinen Port. Er hängt am Docker-Netz von duel-arena, das dafür existieren

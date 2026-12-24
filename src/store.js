@@ -14,10 +14,11 @@ export async function openStore(cacheDir) {
     translations = new Map();
   }
 
-  async function refresh() {
-    if (db && Date.now() - db.syncedAt < MAX_AGE) return;
+  async function refresh({ force = false } = {}) {
+    if (!force && db && Date.now() - db.syncedAt < MAX_AGE) return;
     try {
       use(await sync(cacheDir));
+      console.log(`Kartendaten erneuert: ${db.cards.length} Karten, Version ${db.version.database_version}.`);
     } catch (error) {
       if (!db) throw error;
       console.error('Aktualisierung fehlgeschlagen, der vorhandene Stand bleibt aktiv:', error.message);
@@ -27,9 +28,10 @@ export async function openStore(cacheDir) {
   const existing = await loadSnapshot(cacheDir);
   if (existing) use(existing);
   await refresh();
-  setInterval(refresh, CHECK_INTERVAL).unref();
+  setInterval(() => refresh(), CHECK_INTERVAL).unref();
 
   return {
+    refresh,
     database: () => db,
     async cards(language) {
       if (!language || language === 'en') return db.cards;
