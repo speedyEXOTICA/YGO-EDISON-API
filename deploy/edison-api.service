@@ -1,0 +1,19 @@
+[Unit]
+Description=Edison-API (YGOPRODeck-kompatibel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/var/www/api
+ExecStart=/usr/bin/env node src/server.js
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3010
+Environment=CACHE_DIR=/var/lib/edison-api PUBLIC_URL=https://api.speedy-tools.info
+DynamicUser=yes
+StateDirectory=edison-api
+ProtectHome=yes
+Restart=on-failure
+RestartSec=10
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target
