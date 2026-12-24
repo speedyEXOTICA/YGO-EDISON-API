@@ -1,0 +1,14 @@
+{
+  "name": "edison-api",
+  "version": "1.0.0",
+  "description": "YGOPRODeck-kompatible Karten-API mit vollwertigem Edison-Format",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "sync": "node src/sync.js",
+    "test": "node --test",
+    "compare": "node scripts/compare-upstream.js"
+  }
+}
