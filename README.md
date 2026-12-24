@@ -58,4 +58,21 @@ werden: einmal herunterladen und selbst ausliefern.
 
 ## Betrieb
 
-`deploy/` enthält einen systemd-Dienst und eine nginx-Konfiguration für `api.speedy-tools.info`.
+Die API läuft auf dem VPS unter `/var/www/api` als Docker-Container (`docker-compose.yml`):
+
+```sh
+docker compose up -d                 # starten
+docker compose restart               # nach Änderungen am Code
+docker compose logs -f               # Protokoll
+```
+
+Der Container veröffentlicht keinen Port. Er hängt am Docker-Netz von duel-arena, das dafür existieren muss.
+Der dortige Caddy leitet weiter und holt das Zertifikat. Dafür steht in `/opt/duel-arena/Caddyfile`:
+
+```
+api.speedy-tools.info {
+	reverse_proxy edison-api:3010
+}
+```
+
+Die Kartendaten liegen im Volume `edison-api_cache` und überstehen Neustarts und Updates.

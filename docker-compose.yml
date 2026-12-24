@@ -1,0 +1,34 @@
+# Betrieb auf dem VPS unter /var/www/api. Caddy aus duel-arena leitet
+# https://api.speedy-tools.info über das gemeinsame Netz an edison-api:3010 weiter.
+name: edison-api
+
+services:
+  edison-api:
+    image: node:22-alpine
+    container_name: edison-api
+    user: node
+    working_dir: /app
+    command: node src/server.js
+    init: true
+    restart: unless-stopped
+    mem_limit: 600m
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=400
+      HOST: 0.0.0.0
+      PORT: "3010"
+      CACHE_DIR: /home/node/cache
+      PUBLIC_URL: https://api.speedy-tools.info
+    volumes:
+      - ./:/app:ro
+      - cache:/home/node # gehört im Image schon node, das Volume übernimmt das
+    networks:
+      - web
+
+volumes:
+  cache:
+
+networks:
+  web:
+    name: duel-arena_default
+    external: true
