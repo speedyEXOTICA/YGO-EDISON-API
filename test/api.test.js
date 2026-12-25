@@ -22,7 +22,7 @@ const cards = [
   card(goyo, 'Goyo Guardian', { atk: 2800, level: 6, formats: ['TCG', 'Edison'], banlist_info: { ban_ocg: 'Limited' } }),
   card(royalKnight, 'Royal Knight of the Ice Barrier', { formats: ['TCG', 'Edison'] }),
   card(gottoms, 'XX-Saber Gottoms', { atk: 3100 }),
-  card(90, 'Zeta Spell', { type: 'Spell Card', race: 'Quick-Play', card_sets: [{ set_name: 'Set', set_code: 'SET-001', set_rarity: 'Common', set_price: '1' }] }),
+  card(90, 'Zeta Spell', { type: 'Spell Card', race: 'Quick-Play', card_sets: [null, {}, { set_name: 'Set', set_code: 'SET-001', set_rarity: 'Common', set_price: '1' }] }),
 ];
 const names = cards.map(({ name }) => name);
 const db = buildDatabase({
@@ -87,11 +87,34 @@ test('Karten mit mehreren Artworks haben überall die reguläre ID', async () =>
   assert.equal(body.data[0].card_images[0].id, 20);
 });
 
+test('Teilübersetzungen kennzeichnen nur die fehlenden Felder', () => {
+  const { desc, ...source } = cards[0];
+  const [alpha] = db.translate([{ ...source, name: 'Alpha Deutsch' }], 'de')
+    .filter((card) => card.id === 1);
+  assert.equal(alpha.name, 'Alpha Deutsch');
+  assert.deepEqual(alpha.untranslated, ['desc']);
+});
+
+test('fehlende Übersetzungen kennzeichnen auch optionale Kartentexte', () => {
+  const translationDb = buildDatabase({
+    version: db.version, syncedAt: 0,
+    cards: [{ ...cards[0], pend_desc: 'Pendulum text', monster_desc: 'Monster text' }],
+    sets: [], archetypes: [], ids: { Alpha: 1 },
+    formats: { tcg: ['Alpha'], edison: ['Alpha'], genesys: ['Alpha'] }, points: {},
+  });
+  const [alpha] = translationDb.translate([], 'de');
+  assert.deepEqual(alpha.untranslated, ['name', 'desc', 'pend_desc', 'monster_desc']);
+});
+
 test('Filter lassen sich kombinieren', async () => {
   assert.deepEqual(await found('?atk=gte2500&level=lt7'), ['Goyo Guardian']);
   assert.deepEqual(await found('?fname=beta'), ['Béta']);
   assert.deepEqual(await found('?race=quick-play'), ['Zeta Spell']);
+  assert.deepEqual(await found('?cardset=Set'), ['Zeta Spell']);
   assert.deepEqual(await found('?startdate=2005-01-01'), ['Béta']);
+  assert.deepEqual(await found('?startdate=0001-01-01&enddate=9999-12-31'), ['Alpha', 'Béta']);
+  assert.deepEqual(await found('?startdate=2010-01-01'), ['Béta']);
+  assert.deepEqual(await found('?enddate=2010-01-01'), ['Alpha', 'Béta']);
   assert.deepEqual(await found('?format=edison&sort=atk&sortorder=desc&num=1&offset=0'), ['XX-Saber Gottoms']);
 });
 
@@ -110,8 +133,16 @@ test('Seiten verweisen auf die nächste, bis keine mehr folgt', async () => {
   assert.equal('next_page' in next.meta, false);
 });
 
+test('next_page verwendet nicht den vom Client gelieferten Host-Header', async () => {
+  const response = await fetch(`${base}/api/v7/cardinfo.php?format=edison&num=3&offset=0`, {
+    headers: { host: 'attacker.example' },
+  });
+  const body = await response.json();
+  assert.equal(new URL(body.meta.next_page).host, `127.0.0.1:${server.address().port}`);
+});
+
 test('ungültige Anfragen ergeben Status 400 mit Meldung', async () => {
-  for (const query of ['?format=bogus', '?foo=1', '?num=3', '?num=0&offset=0', '?atk=abc', '?name=none', '?language=xx', '?startdate=gestern']) {
+  for (const query of ['?format=bogus', '?foo=1', '?num=3', '?num=0&offset=0', '?atk=abc', '?name=none', '?language=xx', '?startdate=gestern', '?startdate=0000-01-01', '?startdate=2023-02-29', '?startdate=2023-02-31', '?startdate=2024-02-30']) {
     const { status, body } = await get(query);
     assert.equal(status, 400, query);
     assert.ok(body.error, query);
@@ -123,6 +154,7 @@ test('ungültige Anfragen ergeben Status 400 mit Meldung', async () => {
 test('die übrigen Endpunkte antworten', async () => {
   assert.equal((await get('', 'randomcard.php')).body.data.length, 1);
   assert.equal((await get('?setcode=set-001', 'cardsetsinfo.php')).body.name, 'Zeta Spell');
+  assert.equal((await get('?setcode=missing', 'cardsetsinfo.php')).status, 400);
   assert.equal((await get('?language=de', 'randomcard.php')).body.data[0].labels.type.length > 0, true);
   assert.equal((await get('?setcode=set-001', 'cardsets.php')).status, 400);
   assert.deepEqual((await get('', 'checkDBVer.php')).body, [{ database_version: '1' }]);

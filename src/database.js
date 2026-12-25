@@ -50,14 +50,21 @@ function translateCards(cards, translations, language) {
   const translated = cards.map((card) => {
     const source = byImage.get(card.id) ?? card.card_images.map(({ id }) => byImage.get(id)).find(Boolean) ?? own.get(card.id);
     const result = { ...card, name_en: card.name };
+    const untranslated = [];
     if (source) {
       for (const field of ['name', 'desc', 'pend_desc', 'monster_desc']) {
-        if (source[field]) result[field] = source[field];
+        if (source[field] && source[field] !== card[field]) result[field] = source[field];
+        else if (card[field] && !source[field]) untranslated.push(field);
+        else if (card[field] && source[field] === card[field]) untranslated.push(field);
+      }
+    }
+    if (!source) {
+      for (const field of ['name', 'desc', 'pend_desc', 'monster_desc']) {
+        if (card[field]) untranslated.push(field);
       }
     }
     if (language === 'de') result.labels = germanLabels(card);
-    if (!source) result.untranslated = ['name', 'desc'];
-    else if (card.pend_desc && result.pend_desc === card.pend_desc) result.untranslated = ['pend_desc'];
+    if (untranslated.length) result.untranslated = [...new Set(untranslated)];
     return result;
   });
   const { compare } = new Intl.Collator(language);
