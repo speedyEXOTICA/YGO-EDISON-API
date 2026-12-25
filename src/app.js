@@ -15,7 +15,11 @@ function cardSetInfo(cards, params) {
     throw new ApiError("The parameter 'setcode' is missing.", "Der Parameter 'setcode' fehlt.");
   }
   for (const card of cards) {
-    const set = card.card_sets?.find((entry) => entry.set_code.toLowerCase() === code);
+    const set = Array.isArray(card.card_sets)
+      ? card.card_sets.find((entry) =>
+        entry && typeof entry.set_code === 'string' && entry.set_code.toLowerCase() === code
+      )
+      : undefined;
     if (set) {
       const { set_name, set_code, set_rarity, set_price } = set;
       return { id: card.id, name: card.name, set_name, set_code, set_rarity, set_price };
@@ -41,6 +45,7 @@ export function createApp(store, { publicUrl } = {}) {
     },
     'randomcard.php': async (params) => {
       const cards = await cardsFor(params, ['language']);
+      if (cards.length === 0) throw notFound();
       const { misc_info, ...card } = cards[Math.floor(Math.random() * cards.length)];
       return [{ data: [card] }, 'no-store'];
     },
@@ -55,7 +60,11 @@ export function createApp(store, { publicUrl } = {}) {
 
   function parseUrl(request) {
     try {
-      return new URL(request.url, publicUrl ?? `http://${request.headers.host ?? 'localhost'}`);
+      const address = request.socket.localAddress;
+      const authority = address.includes(':') ? `[${address}]` : address;
+      const base = publicUrl ?? `http://${authority}:${request.socket.localPort}`;
+      const parsed = new URL(request.url, base);
+      return new URL(`${parsed.pathname}${parsed.search}${parsed.hash}`, base);
     } catch {
       throw new ApiError('Invalid URL.', 'Ungültige Adresse.');
     }
