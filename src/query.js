@@ -80,13 +80,23 @@ function numeric(params, key) {
 
 function date(params, key) {
   const value = params.get(key);
-  if (value !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (value !== null && (!match || !isRealDate(match))) {
     throw new ApiError(
       `${key} must be a date in the form YYYY-mm-dd.`,
       `${key} muss ein Datum in der Form JJJJ-MM-TT sein.`,
     );
   }
   return value;
+}
+
+function isRealDate([, year, month, day]) {
+  if (Number(year) === 0) return false;
+  const parsed = new Date(0);
+  parsed.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  return parsed.getUTCFullYear() === Number(year)
+    && parsed.getUTCMonth() === Number(month) - 1
+    && parsed.getUTCDate() === Number(day);
 }
 
 function wholeNumber(params, key, minimum) {
@@ -144,7 +154,9 @@ function buildFilters(db, cards, params) {
   const markers = params.has('linkmarker') && params.get('linkmarker').split(',').map(fold);
   add(markers, (card) => markers.every((marker) => card.linkmarkers?.some((own) => fold(own) === marker)));
   const set = params.has('cardset') && fold(params.get('cardset'));
-  add(params.has('cardset'), (card) => card.card_sets?.some((own) => fold(own.set_name) === set));
+  add(params.has('cardset'), (card) =>
+    Array.isArray(card.card_sets) && card.card_sets.some((own) => own && fold(own.set_name) === set)
+  );
   const archetype = params.has('archetype') && fold(params.get('archetype'));
   add(params.has('archetype'), (card) => card.archetype && fold(card.archetype) === archetype);
 
