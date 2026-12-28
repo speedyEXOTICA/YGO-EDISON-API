@@ -14,7 +14,7 @@ export class ApiError extends Error {
 const PARAMETERS = [
   'name', 'fname', 'id', 'konami_id', 'desc', 'type', 'atk', 'def', 'level', 'race', 'attribute',
   'link', 'linkmarker', 'scale', 'cardset', 'archetype', 'banlist', 'format', 'sort', 'sortorder',
-  'misc', 'staple', 'has_effect', 'startdate', 'enddate', 'dateregion', 'language', 'num', 'offset',
+  'misc', 'staple', 'has_effect', 'startdate', 'enddate', 'dateregion', 'language', 'texts', 'num', 'offset',
 ];
 const IGNORED = new Set(['utm_source', 'cachebust']);
 const BANLISTS = ['tcg', 'ocg', 'goat', 'edison'];
@@ -121,6 +121,7 @@ export function validateParameters(params, accepted = PARAMETERS) {
     }
   }
   choice(params, 'language', ['en', ...Object.keys(LANGUAGES)]);
+  choice(params, 'texts', ['2010', 'current']);
 }
 
 function buildFilters(db, cards, params) {

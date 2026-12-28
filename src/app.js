@@ -2,12 +2,14 @@
 import { createServer } from 'node:http';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
+import { withCurrentText } from './database.js';
 import { ApiError, notFound, queryCards, validateParameters } from './query.js';
 
 const compress = promisify(gzip);
 const CACHED = 'public, max-age=1800';
 
 const languageOf = (params) => params.get('language')?.toLowerCase();
+const textsOf = (params) => params.get('texts')?.trim().toLowerCase();
 
 function cardSetInfo(cards, params) {
   const code = params.get('setcode')?.toLowerCase();
@@ -30,9 +32,10 @@ function cardSetInfo(cards, params) {
 
 /** `store.database()` liefert den aktuellen Stand, `store.cards(sprache)` die Karten dazu. */
 export function createApp(store, { publicUrl } = {}) {
-  const cardsFor = (params, accepted) => {
+  const cardsFor = async (params, accepted) => {
     validateParameters(params, accepted);
-    return store.cards(languageOf(params));
+    const cards = await store.cards(languageOf(params));
+    return textsOf(params) === 'current' ? cards.map(withCurrentText) : cards;
   };
   const fixed = (key) => (params) => {
     validateParameters(params, []);
@@ -44,7 +47,7 @@ export function createApp(store, { publicUrl } = {}) {
       return [queryCards(store.database(), cards, params, url), CACHED];
     },
     'randomcard.php': async (params) => {
-      const cards = await cardsFor(params, ['language']);
+      const cards = await cardsFor(params, ['language', 'texts']);
       if (cards.length === 0) throw notFound();
       const { misc_info, ...card } = cards[Math.floor(Math.random() * cards.length)];
       return [{ data: [card] }, 'no-store'];

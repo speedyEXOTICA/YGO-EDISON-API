@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { buildDatabase, edison } from '../src/database.js';
@@ -31,8 +32,9 @@ const db = buildDatabase({
   formats: { tcg: names, edison: names.slice(0, 4), genesys: names },
   points: { genesys: [['Goyo Guardian', 7]] },
 });
+const inFrench = db.translate([{ ...cards[2], name: 'Gardien Goyo', desc: 'Texte français' }], 'fr');
 const inGerman = db.translate([{ ...cards[2], name: 'Goyowächter', desc: 'Deutscher Text' }], 'de');
-const server = createApp({ database: () => db, cards: async (language) => (language === 'de' ? inGerman : db.cards) });
+const server = createApp({ database: () => db, cards: async (language) => ({ de: inGerman, fr: inFrench }[language] ?? db.cards) });
 let base;
 
 before(async () => {
@@ -78,6 +80,41 @@ test('language=de versteht deutsche Suchbegriffe und meldet Fehler auf Deutsch',
   assert.equal((await get('?race=Krieger')).status, 400);
   assert.match((await get('?language=de&name=none')).body.error, /keine Karte gefunden/);
   assert.match((await get('?language=en&name=none')).body.error, /No card matching/);
+});
+
+test('Edison-Karten zeigen den Text von 2010 und behalten den heutigen', async () => {
+  const [english] = (await get(`?id=${goyo}`)).body.data;
+  assert.match(english.desc, /destroys an opponent's monster by battle/);
+  assert.equal(english.desc_current, 'Goyo Guardian text');
+  assert.ok(english.desc_source);
+  const [germanCard] = (await get(`?id=${goyo}&language=de`)).body.data;
+  assert.match(germanCard.desc, /Monster/);
+  assert.equal(germanCard.desc_current, 'Deutscher Text');
+  // Karten ohne Fassung von 2010 und andere Sprachen bleiben, wie sie sind.
+  assert.equal('desc_current' in (await get('?id=90')).body.data[0], false);
+  const [french] = (await get(`?id=${goyo}&language=fr`)).body.data;
+  assert.equal(french.desc, 'Texte français');
+  assert.equal('desc_current' in french, false);
+});
+
+test('texts=current liefert die heutigen Texte, desc durchsucht die angezeigten', async () => {
+  const [english] = (await get(`?id=${goyo}&texts=current`)).body.data;
+  assert.equal(english.desc, 'Goyo Guardian text');
+  assert.equal('desc_current' in english || 'desc_source' in english, false);
+  assert.equal((await get(`?id=${goyo}&texts=current&language=de`)).body.data[0].desc, 'Deutscher Text');
+  assert.deepEqual(await found('?desc=Goyo Guardian text&texts=current'), ['Goyo Guardian']);
+  assert.equal((await get('?desc=Goyo Guardian text')).status, 400);
+  assert.equal((await get('?texts=2009')).status, 400);
+});
+
+test('zu jeder Karte liegen beide Sprachen auf dem Stand von 2010 vor', () => {
+  const texts = JSON.parse(readFileSync(new URL('../data/texts-2010.json', import.meta.url), 'utf8'));
+  const sources = new Set(['print', 'wiki-2010', 'older-wording', 'adapted']);
+  assert.equal(Object.keys(texts.en).length, 3676);
+  assert.deepEqual(Object.keys(texts.de), Object.keys(texts.en));
+  for (const [source, text] of [...Object.values(texts.en), ...Object.values(texts.de)]) {
+    assert.ok(sources.has(source) && text.trim());
+  }
 });
 
 test('Karten mit mehreren Artworks haben überall die reguläre ID', async () => {

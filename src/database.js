@@ -1,13 +1,28 @@
-// Verbindet die YGOPRODeck-Daten mit den eigenen Angaben aus data/: Edison und deutsche Begriffe.
+// Verbindet die YGOPRODeck-Daten mit den eigenen Angaben aus data/: Edison, Texte von 2010 und deutsche Begriffe.
 import { readFileSync } from 'node:fs';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), 'utf8'));
 export const edison = read('edison.json');
 export const german = read('german.json');
+const texts2010 = read('texts-2010.json');
 
 const edisonStatus = new Map(
   Object.entries(edison.banlist).flatMap(([status, cards]) => cards.map(({ id }) => [id, status])),
 );
+
+/** Zeigt den Kartentext von 2010, der heutige bleibt in `desc_current`. */
+function withText2010(card, language) {
+  const [source, text] = texts2010[language][card.id] ?? [];
+  if (!text) return card;
+  return { ...card, desc: text, desc_current: card.desc, desc_source: source };
+}
+
+/** Gegenstück dazu für `texts=current`: nur die heutigen Texte, wie bei YGOPRODeck. */
+export function withCurrentText(card) {
+  if (card.desc_current === undefined) return card;
+  const { desc_current: desc, desc_source, ...rest } = card;
+  return { ...rest, desc };
+}
 
 /** Setzt die reguläre ID und ergänzt ban_edison und das Format-Etikett. */
 function decorate(card, ids, edisonPool) {
@@ -44,7 +59,7 @@ function germanLabels({ type, typeline, race, attribute, banlist_info: banlist }
  * Legt übersetzte Texte über den vollständigen englischen Bestand. Was noch englisch ist,
  * steht in `untranslated`, damit keine Karte fehlt.
  */
-function translateCards(cards, translations, language) {
+function translateCards(cards, translations, language, edisonPool) {
   const byImage = new Map(translations.flatMap((card) => card.card_images.map(({ id }) => [id, card])));
   const own = new Map(language === 'de' ? german.cards.map((card) => [card.id, card]) : []);
   const translated = cards.map((card) => {
@@ -65,7 +80,7 @@ function translateCards(cards, translations, language) {
     }
     if (language === 'de') result.labels = germanLabels(card);
     if (untranslated.length) result.untranslated = [...new Set(untranslated)];
-    return result;
+    return language === 'de' && edisonPool.has(card.id) ? withText2010(result, 'de') : result;
   });
   const { compare } = new Intl.Collator(language);
   return translated.sort((a, b) => compare(a.name, b.name));
@@ -88,7 +103,7 @@ export function buildDatabase({ ids, version, syncedAt, sets, archetypes, cards,
   const decorated = cards.map((card) => decorate(card, ids, edisonPool));
   return {
     version, syncedAt, sets, archetypes, formats, points,
-    cards: decorated,
-    translate: (translations, language) => translateCards(decorated, translations, language),
+    cards: decorated.map((card) => (edisonPool.has(card.id) ? withText2010(card, 'en') : card)),
+    translate: (translations, language) => translateCards(decorated, translations, language, edisonPool),
   };
 }

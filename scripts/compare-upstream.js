@@ -18,7 +18,7 @@ async function names(base, query) {
 }
 
 for (const query of queries) {
-  const [ours, theirs] = await Promise.all([names(own, query), names(upstream, query)]);
+  const [ours, theirs] = await Promise.all([names(own, `${query}&texts=current`), names(upstream, query)]);
   const extra = [...ours].filter((name) => !theirs.has(name));
   const missing = [...theirs].filter((name) => !ours.has(name));
   const same = extra.length === 0 && missing.length === 0;

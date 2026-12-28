@@ -168,7 +168,8 @@
       { "id": 52352005, "name": "XX-Saber Gottoms" }
     ],
     "remove": [
-      { "id": 66661678, "name": "Royal Knight of the Ice Barrier" }
+      { "id": 66661678, "name": "Royal Knight of the Ice Barrier" },
+      { "id": 68811206, "name": "Tyler the Great Warrior" }
     ]
   }
 }

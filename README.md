@@ -28,7 +28,23 @@ ergänzt 15 fehlende Karten (z. B. XX-Saber Gottoms, The Wicked Avatar) und entf
 Ice Barrier, die es damals nur als Duel-Terminal-Karte gab. Die Quellen stehen in der Datei. Nicht
 enthalten sind die Preiskarten der Weltmeisterschaften und Tyler the Great Warrior.
 
-Die Kartentexte sind die heutigen, nicht die von 2010.
+### Kartentexte von 2010
+
+Alle 3.676 Edison-Karten zeigen in `desc` den Text, der im April 2010 galt, auf Deutsch und Englisch.
+Errata und Umformulierungen aus späteren Jahren sind also nicht enthalten. Der heutige Text steht in
+`desc_current`, die Herkunft in `desc_source`. Mit `texts=current` kommen wie bei YGOPRODeck nur die
+heutigen Texte. Karten außerhalb des Edison-Formats und die Sprachen `fr`, `it` und `pt` bleiben unverändert.
+
+| `desc_source` | Bedeutung | Englisch | Deutsch |
+| --- | --- | ---: | ---: |
+| `print` | Aufdruck einer bis April 2010 erschienenen Karte | 2.424 | 92 |
+| `wiki-2010` | bei Yugipedia bis Juni 2010 eingetragener Text | 1.252 | 929 |
+| `older-wording` | später eingetragener Text in der alten Schreibweise vor 2011 | – | 2.004 |
+| `adapted` | späterer offizieller Text, für diese API an Wortlaut und Wirkung von 2010 angepasst | – | 651 |
+
+Die mit `adapted` markierten Texte geben die Regeln von 2010 wieder, sind aber kein Originalwortlaut.
+Quellen sind [Yugipedia](https://yugipedia.com), [rulings.speedy-tools.info](https://rulings.speedy-tools.info/)
+und die offiziellen deutschen Kartentexte. Alle Texte stehen in `data/texts-2010.json`.
 
 ### Sprache
 
@@ -98,9 +114,11 @@ Ohne `language` oder mit `language=en` antwortet die API auf Englisch, mit `lang
 | `sort`, `sortorder` | `name`, `atk`, `def`, `level`, `type`, `id`, `new`; `asc` oder `desc` |
 | `num`, `offset` | Seitenweise abrufen, immer beide zusammen |
 | `language` | `de`, `en`, `fr`, `it`, `pt` |
+| `texts` | `2010` (Standard) oder `current` für die heutigen Kartentexte |
 
 ### Abweichungen von YGOPRODeck
 
+- Edison-Karten zeigen den Text von 2010, siehe oben. `texts=current` schaltet das ab.
 - Mit `language` kommen alle Karten zurück, nicht nur die übersetzten.
 - Karten mit mehreren Artworks haben immer dieselbe `id`. YGOPRODeck wechselt sie je nach Abfrage.
 - `atk`, `def` und `level` finden nur Karten, die diesen Wert auch ausgeben (dort auch Skill Cards mit 0).
@@ -177,7 +195,23 @@ adds 15 missing cards (e.g. XX-Saber Gottoms, The Wicked Avatar) and removes Roy
 Barrier, which only existed as a Duel Terminal card back then. The file lists the sources. World
 Championship prize cards and Tyler the Great Warrior are not included.
 
-Card texts are the current ones, not those from 2010.
+### Card texts from 2010
+
+For all 3,676 Edison cards, `desc` contains the text that applied in April 2010, in German and English, without
+later errata or rewording. The current text is in `desc_current` and the origin in `desc_source`. With
+`texts=current` you only get the current texts, as with YGOPRODeck. Cards outside the Edison format and the
+languages `fr`, `it` and `pt` are unchanged.
+
+| `desc_source` | Meaning | English | German |
+| --- | --- | ---: | ---: |
+| `print` | printed on a card released by April 2010 | 2,424 | 92 |
+| `wiki-2010` | text recorded on Yugipedia by June 2010 | 1,252 | 929 |
+| `older-wording` | recorded later, in the old wording used before 2011 | – | 2,004 |
+| `adapted` | later official text, adapted for this API to the wording and effect of 2010 | – | 651 |
+
+Texts marked `adapted` reflect the 2010 rules but are not original wording. Sources are
+[Yugipedia](https://yugipedia.com), [rulings.speedy-tools.info](https://rulings.speedy-tools.info/) and the
+official German card texts. All texts are in `data/texts-2010.json`.
 
 ### Language
 
@@ -229,9 +263,11 @@ Without `language`, or with `language=en`, the API answers in English. With `lan
 | `sort`, `sortorder` | `name`, `atk`, `def`, `level`, `type`, `id`, `new`; `asc` or `desc` |
 | `num`, `offset` | paging, always both together |
 | `language` | `de`, `en`, `fr`, `it`, `pt` |
+| `texts` | `2010` (default) or `current` for the current card texts |
 
 ### Differences from YGOPRODeck
 
+- Edison cards show the text from 2010, see above. `texts=current` turns this off.
 - With `language`, all cards are returned, not only the translated ones.
 - Cards with several artworks always have the same `id`. YGOPRODeck changes it depending on the query.
 - `atk`, `def` and `level` only match cards that actually show the value (there also Skill Cards with 0).
