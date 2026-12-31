@@ -2,7 +2,7 @@
 
 [🇩🇪 Deutsch](#-deutsch) · [🇬🇧 English](#-english)
 
-**https://api.speedy-tools.info/api/v7/cardinfo.php?format=edison**
+**https://api.edisonformat.app/api/v7/cardinfo.php?format=edison**
 
 ## 🇩🇪 Deutsch
 
@@ -43,7 +43,7 @@ heutigen Texte. Karten außerhalb des Edison-Formats und die Sprachen `fr`, `it`
 | `adapted` | späterer offizieller Text, für diese API an Wortlaut und Wirkung von 2010 angepasst | – | 651 |
 
 Die mit `adapted` markierten Texte geben die Regeln von 2010 wieder, sind aber kein Originalwortlaut.
-Quellen sind [Yugipedia](https://yugipedia.com), [rulings.speedy-tools.info](https://rulings.speedy-tools.info/)
+Quellen sind [Yugipedia](https://yugipedia.com), [rulings.edisonformat.app](https://rulings.edisonformat.app/)
 und die offiziellen deutschen Kartentexte. Alle Texte stehen in `data/texts-2010.json`.
 
 ### Sprache
@@ -162,7 +162,7 @@ Der Container veröffentlicht keinen Port. Er hängt am Docker-Netz von duel-are
 muss. Der dortige Caddy leitet weiter und holt das Zertifikat. Dafür steht in `/opt/duel-arena/Caddyfile`:
 
 ```
-api.speedy-tools.info {
+api.edisonformat.app, api.speedy-tools.info {
 	reverse_proxy edison-api:3010
 }
 ```
@@ -210,7 +210,7 @@ languages `fr`, `it` and `pt` are unchanged.
 | `adapted` | later official text, adapted for this API to the wording and effect of 2010 | – | 651 |
 
 Texts marked `adapted` reflect the 2010 rules but are not original wording. Sources are
-[Yugipedia](https://yugipedia.com), [rulings.speedy-tools.info](https://rulings.speedy-tools.info/) and the
+[Yugipedia](https://yugipedia.com), [rulings.edisonformat.app](https://rulings.edisonformat.app/) and the
 official German card texts. All texts are in `data/texts-2010.json`.
 
 ### Language
